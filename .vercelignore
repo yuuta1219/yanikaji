@@ -1,0 +1,7 @@
+art
+dist
+node_modules
+tests
+scripts
+*.log
+.DS_Store

@@ -1,0 +1,73 @@
+import { act, getState } from '../server/room';
+import { memoryStore } from '../server/store';
+import { crowdOdds, drawSetup, guideChances, makeRace, seeded } from '../src/game/ippuku';
+import { BET_SEC, ROOM_COINS } from '../src/online/types';
+
+const T0 = 1_700_000_000_000;
+
+async function setup() {
+  const store = memoryStore();
+  const a = (await act(store, { action: 'create', name: 'ほすと' }, T0)) as { code: string; pid: string };
+  const b = (await act(store, { action: 'join', code: a.code.toLowerCase(), name: 'ほすと' }, T0)) as { code: string; pid: string };
+  return { store, code: a.code, a: a.pid, b: b.pid };
+}
+
+describe('ルーム', () => {
+  it('作って入ると、全員1万枚。同じ名前には番号がつく', async () => {
+    const { store, code, a } = await setup();
+    const s = await getState(store, code, a, T0);
+    expect(s.phase).toBe('lobby');
+    expect(s.players.map((p) => p.name).sort()).toEqual(['ほすと', 'ほすと2']);
+    expect(s.me?.coins).toBe(ROOM_COINS);
+  });
+
+  it('賭け → レース → 払い戻しが1回だけ。シードは締め切りまで配らない', async () => {
+    const { store, code, a, b } = await setup();
+    await act(store, { action: 'start', code, pid: a }, T0);
+    await act(store, { action: 'start', code, pid: b }, T0 + 10); // 2人目が押しても、2回始まらない
+    let s = await getState(store, code, a, T0 + 1000);
+    expect(s.round).toBe(1);
+    expect(s.phase).toBe('bet');
+    expect(s.seed).toBeNull();
+    expect(s.setup?.situations).toHaveLength(5);
+
+    // a は全員に1000ずつ、b は1番にだけ2000
+    for (let i = 0; i < 5; i++) await act(store, { action: 'bet', code, pid: a, i, amount: 1000 }, T0 + 2000);
+    await act(store, { action: 'bet', code, pid: b, i: 1, amount: 2000 }, T0 + 2000);
+    await expect(act(store, { action: 'bet', code, pid: b, i: 0, amount: 999999 }, T0 + 2000)).rejects.toThrow('コインが足りない');
+    s = await getState(store, code, a, T0 + 3000);
+    expect(s.pools).toEqual([1000, 3000, 1000, 1000, 1000]);
+    expect(s.counts).toEqual([1, 2, 1, 1, 1]);
+    expect(s.me?.coins).toBe(ROOM_COINS - 5000);
+
+    await expect(act(store, { action: 'bet', code, pid: a, i: 0, amount: 10 }, T0 + BET_SEC * 1000 + 1)).rejects.toThrow('いまは賭けられない');
+    s = await getState(store, code, a, T0 + BET_SEC * 1000 + 1);
+    expect(s.phase).toBe('race');
+    expect(s.seed).not.toBeNull();
+
+    const end = T0 + 120_000;
+    const winner = makeRace(s.seed!).winner;
+    const sa = await getState(store, code, a, end);
+    const sb = await getState(store, code, b, end); // 2回読んでも、払い戻しは1回
+    expect(sa.phase).toBe('result');
+    expect(sa.last?.winner).toBe(winner);
+    const odds = crowdOdds(guideChances(drawSetup(seeded(s.seed!))), [1000, 3000, 1000, 1000, 1000])[winner];
+    expect(sa.last?.odds).toBe(odds);
+    expect(sa.me?.coins).toBe(ROOM_COINS - 5000 + Math.floor(1000 * odds));
+    expect(sb.me?.coins).toBe(ROOM_COINS - 2000 + (winner === 1 ? Math.floor(2000 * odds) : 0));
+    expect(sb.last?.mine?.bet).toBe(2000);
+    expect(sa.news[0].text).toContain('最後まで吸っていたのは');
+
+    // 次のレースで賭けはリセット
+    await act(store, { action: 'start', code, pid: b }, end + 1000);
+    const s2 = await getState(store, code, a, end + 2000);
+    expect(s2.round).toBe(2);
+    expect(s2.pools).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('知らないルーム・入っていない人ははじく', async () => {
+    const { store, code } = await setup();
+    await expect(getState(store, 'ZZZZ', null, T0)).rejects.toThrow('見つからない');
+    await expect(act(store, { action: 'start', code, pid: 'nobody' }, T0)).rejects.toThrow('入っていない');
+  });
+});
