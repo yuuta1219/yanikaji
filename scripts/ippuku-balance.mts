@@ -8,7 +8,7 @@ import { CHARS, PLACES, SITUATIONS, TUNE, makeRace, placeEffect, winChances } fr
 const [n = '2000', luck, info, slow] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (luck) TUNE.luck = Number(luck);
 if (info) TUNE.info = Number(info);
-if (slow) TUNE.shachoSlow = Number(slow);
+void slow;
 const N = Number(n);
 const rankWins = [0, 0, 0, 0, 0];
 const charWins = CHARS.map(() => 0);

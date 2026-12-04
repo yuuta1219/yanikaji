@@ -18,7 +18,7 @@ describe('一服レース', () => {
       expect(r.order.at(-1)).toBe(r.winner);
       for (const x of r.runners) {
         expect(x.cigs).toBeGreaterThanOrEqual(1);
-        expect(x.cigs).toBeLessThanOrEqual(x.situation.max ?? 3);
+        if (!x.shacho) expect(x.cigs).toBeLessThanOrEqual(x.situation.max ?? 3);
         // 途中で出ていかなければ、少なくとも2本吸う
         if (!x.kura && !x.called && !x.happens.includes('joushi')) expect(x.cigs).toBeGreaterThanOrEqual(Math.min(2, x.situation.max ?? 3));
       }
@@ -29,28 +29,29 @@ describe('一服レース', () => {
     expect(kura / 400).toBeGreaterThan(0.15);
   });
 
-  it('社長は2回に1回、1人のところに来て、帰らない。来ているあいだはタバコがあまり進まない', () => {
+  it('社長は2回に1回、1人のところに来て、帰らない。来た子はかならず3本目にいく', () => {
     let visits = 0;
-    let third = 0;
     for (let seed = 1; seed <= 400; seed++) {
       const r = makeRace(seed);
-      const v = r.runners.filter((x) => x.shacho);
+      const v = r.runners.map((x, i) => ({ x, i })).filter(({ x }) => x.shacho);
       expect(v.length).toBeLessThanOrEqual(1);
       if (!v.length) continue;
       visits++;
-      const x = v[0];
+      const { x, i } = v[0];
       const { at, until } = x.shacho!;
       expect(at).toBeLessThan(until);
       expect(until).toBe(x.out); // 社長は帰らない。その子と一緒に出ていく
-      if (x.cigs >= 3) third++;
-      // 社長がいるあいだに進む量は、ふつうの4割くらい
-      const a = stateAt(x, at + 1);
-      const b = stateAt(x, Math.min(until, at + 60) - 1);
-      if (a.cig === b.cig && a.lit && b.lit) expect(a.left - b.left).toBeLessThan(0.35);
+      expect(x.cigs).toBe(3);
+      expect(x.kura || x.called).toBe(false);
+      // 社長が来てから3本目に火をつける。その前に「もう1本」のやりとりがある
+      const third = r.events.find((e) => e.who === i && e.kind === 'third')!;
+      expect(third.t).toBeGreaterThan(at);
+      const more = r.events.find((e) => e.who === i && /もう1本/.test(e.text))!;
+      expect(more.t).toBeGreaterThan(at);
+      expect(more.t).toBeLessThan(third.t);
     }
     expect(visits / 400).toBeGreaterThan(0.4);
     expect(visits / 400).toBeLessThan(0.6);
-    expect(third / visits).toBeGreaterThan(0.35);
   });
 
   it('ハプニング（ライター切れ・火種ポロリ・上司・ガチャ）がそれぞれときどき起きる', () => {

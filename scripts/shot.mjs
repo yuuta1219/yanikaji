@@ -20,6 +20,7 @@ await new Promise((r) => setTimeout(r, +wait));
 if (expr) {
   const ev = await send('Runtime.evaluate', { expression: expr, awaitPromise: true });
   if (ev.exceptionDetails) console.log('JS エラー', JSON.stringify(ev.exceptionDetails).slice(0, 600));
+  else if (typeof ev.result?.value === 'string') console.log('式の結果', ev.result.value);
 }
 await new Promise((r) => setTimeout(r, 600));
 const sw = await send('Runtime.evaluate', { expression: 'document.documentElement.scrollWidth' });

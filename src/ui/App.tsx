@@ -22,7 +22,9 @@ const SPOTS: { id: GameId | 'bar'; name: string; sub: string; left: number; top:
   { id: 'bar', name: 'オーナーのバー', sub: 'やにかわがいる', left: 36, top: 34, w: 28, h: 33 },
 ];
 
-const GAME_NAME: Record<GameId, string> = { roulette: 'ルーレット', slots: 'スロット', poker: 'ポーカー', baccarat: 'バカラ', ippuku: '一服レース' };
+const GAME_NAME: Record<GameId, string> = { roulette: 'ルーレット', slots: 'スロット', poker: 'ポーカー', baccarat: 'バカラ', ippuku: 'ひとりで練習' };
+
+const RACERS = ['normal', 'wizard', 'detective', 'owner', 'engineer'];
 
 function pick<T>(a: readonly T[]): T {
   return a[Math.floor(Math.random() * a.length)];
@@ -99,6 +101,14 @@ export function App() {
     }
   }
 
+  /** ひとりで一服レース（カジノのコインを使う） */
+  function practice() {
+    sfx.chip();
+    if (!saveRef.current) update(newSave());
+    setScreen('ippuku');
+    sayScene('ippuku');
+  }
+
   function open(id: GameId | 'bar') {
     sfx.chip();
     if (id === 'bar') return sayScene('bar');
@@ -152,24 +162,25 @@ export function App() {
 
   if (screen === 'title' || !save) {
     return (
-      <div className="title-screen" style={{ backgroundImage: 'url(./img/title.jpg)' }}>
+      <div className="title-screen yk" style={{ backgroundImage: 'url(./img/ippuku/room.jpg)' }}>
         <div className="title-box">
-          <p className="kicker">OWNER · YANIKAWA</p>
-          <h1>
-            ヤニかわ<span>カジノ</span>
+          <p className="kicker">YANIKASU GRAND PRIX</p>
+          <h1 className="yk-title">
+            <span className="yk-sub">最強</span>
+            ヤニカス
+            <span className="yk-sub">決定戦！</span>
           </h1>
-          <p className="lead">けだるいオーナーの、ゆるい賭場。<br />1万やにかわコインから、どこまで増やせる？</p>
-          <div className="title-btns">
-            {save ? (
-              <>
-                <button className="btn gold big" onClick={() => enter(false)}>つづきから（{fmt(save.coins)} 枚）</button>
-                <button className="btn ghost" onClick={() => confirm('コインを1万枚にもどして、はじめから遊ぶ？') && enter(true)}>はじめから</button>
-              </>
-            ) : (
-              <button className="btn gold big" onClick={() => enter(true)}>入店する</button>
-            )}
+          <p className="lead">喫煙所に5人のやにかわ。<br />最後まで吸ってるのは、だれだ。</p>
+          <div className="yk-racers" aria-hidden>
+            {RACERS.map((id, i) => (
+              <img key={id} src={`./img/ippuku/${id}.webp`} alt="" style={{ animationDelay: `${i * 0.12}s` }} draggable={false} />
+            ))}
           </div>
-          <button className="btn ghost online-btn" onClick={() => { sfx.chip(); setScreen('room'); }}>🚬 みんなで遊ぶ（オンライン一服レース）</button>
+          <div className="title-btns">
+            <button className="btn gold big" onClick={() => { sfx.chip(); setScreen('room'); }}>🚬 みんなで遊ぶ</button>
+            <button className="btn ghost" onClick={practice}>ひとりで練習</button>
+          </div>
+          <button className="yk-extra" onClick={() => (save ? enter(false) : enter(true))}>おまけ：ヤニかわカジノ →</button>
           <p className="note">音が出ます · 本物のお金は使いません</p>
         </div>
         <footer className="credit">VOICEVOX:あんこもん</footer>
@@ -183,7 +194,9 @@ export function App() {
   return (
     <div className={`app ${screen}`}>
       <header className="hud">
-        {inGame ? (
+        {screen === 'ippuku' ? (
+          <button className="btn ghost small" onClick={() => { sfx.chip(); setScreen('title'); }}>← もどる</button>
+        ) : inGame ? (
           <button className="btn ghost small" onClick={() => { sfx.chip(); setScreen('floor'); sayScene('floor'); }}>← フロア</button>
         ) : (
           <button className="btn ghost small" onClick={() => setScreen('title')}>タイトル</button>
@@ -214,7 +227,7 @@ export function App() {
               ))}
             </div>
             <div className="floor-extra">
-              <button className="btn gold big" onClick={() => open('ippuku')}>🚬 喫煙所へ（一服レース）</button>
+              <button className="btn gold big" onClick={() => { sfx.chip(); setScreen('title'); }}>🚬 最強ヤニカス決定戦にもどる</button>
             </div>
             <p className="floor-hint">遊びたい台をクリック · 借りた回数 {save.loans} · 最高 {fmt(save.best)} 枚</p>
           </div>

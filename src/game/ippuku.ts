@@ -151,7 +151,7 @@ export type Span = { kind: SpanKind; from: number; to: number };
 
 /** ハプニング一覧（賭ける画面に出す）。rate は目安 */
 export const HAPPEN_LIST: { kind: SpanKind; icon: string; name: string; what: string; effect: string; rate: string }[] = [
-  { kind: 'shacho', icon: '✨', name: '社長が来た', what: '社長が入ってきて話しこむ。最後まで一緒にいて、出るときも一緒', effect: 'ほとんど吸わない・3本目に行きやすい（かなり有利）', rate: '2回に1回' },
+  { kind: 'shacho', icon: '✨', name: '社長が来た', what: '社長が入ってきて話しこむ。「もう1本いいすか？」で、かならず3本目にいく（箱が空なら社長が1本くれる）。出るときも一緒', effect: '3本目確定（かなり有利）', rate: '2回に1回' },
   { kind: 'gacha', icon: '📱', name: 'ガチャ', what: 'スマホでガチャを引きはじめて、タバコを忘れる。神引きか爆死', effect: 'しばらく進まない（有利）', rate: '3回に1回' },
   { kind: 'lighter', icon: '🔥', name: 'ライター切れ', what: '2本目・3本目に火がつかない。となりの人に借りる', effect: '火がつくまで待つ（有利）', rate: '3回に1回' },
   { kind: 'drop', icon: '💥', name: '火種ポロリ', what: '灰を落としたら火種ごと落ちた。つけなおす', effect: '少し止まる（ちょっと有利）', rate: '3回に1回' },
@@ -189,13 +189,11 @@ export const REAL_AFTER_SEC = 8;
  * バランスのつまみ。luck は運のブレの大きさ、info は場面・状況の効き（1 でそのまま、小さいほど効きが弱い）。
  * 5番人気が10%くらい勝つように合わせてある（scripts/ippuku-balance.mts で数える）
  */
-export const TUNE = { luck: 2, info: 0.6, shachoSlow: 0.4 };
+export const TUNE = { luck: 2, info: 0.6 };
 /** 社長が乱入するレースの割合 */
 export const SHACHO_RATE = 0.5;
-/** 社長が入ってくるところ（その子の滞在のうち、どのあたりか） */
+/** 社長が入ってくるところ（その子が入ってから3本目に火をつけるまでのうち、どのあたりか） */
 export const SHACHO_AT: readonly [number, number] = [0.35, 0.85];
-/** 社長が来た子が3本目にいきやすくなるぶん */
-export const SHACHO_THIRD = 0.4;
 /** 社長が来たときの最初のあいさつ */
 const SHACHO_HELLO = ['社長「おっ、おつかれさまです〜」', 'やにかわ「おつかれさまです！」'];
 /** 社長との会話（2つで1組。順番どおりに出す） */
@@ -206,6 +204,8 @@ const SHACHO_TALKS = [
 ];
 /** 3本目に火をつける直前のやりとり */
 const SHACHO_MORE = ['やにかわ「もう1本いいすか？」', '社長「（うなずく）」'];
+/** 箱が空のとき（社長が1本くれる） */
+const SHACHO_GIVE = ['やにかわ「もう1本……あ、箱からっぽだ」', '社長「1本あげるよ」'];
 /** 会話の1行どうしのあいだ（喫煙所の秒）。画面では2〜3秒くらい */
 const TALK_GAP = 50;
 /** 基本の本数 */
@@ -346,12 +346,14 @@ export function simulate(setup: Setup, rng: Rng, seed = 0): Race {
     const spread = c.spread + (s.spread ?? 0);
     // この日の調子（全部の本に効く）
     const tempo = Math.exp(gauss(rng) * spread * TUNE.luck);
-    const cigs = Math.min(s.max ?? 3, rng() < Math.min(0.85, thirdChance(c, s, place) + (i === shachoIdx ? SHACHO_THIRD : 0)) ? 3 : BASE_CIGS);
-    // 途中で出ていくかどうか（ヤニクラ・電話）。何本目のどこで出るか
-    const kura = rng() < kuraChance(s);
+    // 社長が来た子は、かならず3本目にいく（箱が空でも社長が1本くれる）
+    const boss = i === shachoIdx;
+    const cigs = boss ? 3 : Math.min(s.max ?? 3, rng() < Math.min(0.85, thirdChance(c, s, place)) ? 3 : BASE_CIGS);
+    // 途中で出ていくかどうか（ヤニクラ・電話）。何本目のどこで出るか。社長といる子は出ていかない
+    const kura = !boss && rng() < kuraChance(s);
     const kuraCig = kura ? Math.min(cigs, rng() < 0.35 ? 1 : 2) : 0;
     const kuraAt = between(rng, 0.25, 0.8);
-    const called = !!s.call && rng() < s.call;
+    const called = !boss && !!s.call && rng() < s.call;
     const callCig = called ? 1 + Math.floor(rng() * cigs) : 0;
     const callAt = between(rng, 0.25, 0.8);
     // 夜勤明けは、ときどき寝落ちする
@@ -359,8 +361,8 @@ export function simulate(setup: Setup, rng: Rng, seed = 0): Race {
     const sleep = { at: between(rng, 0.2, 0.6), len: between(rng, 40, 110) };
 
     const happens: Happen[] = [];
-    const lighterCig = who.lighter === i && cigs >= 2 ? 2 + Math.floor(rng() * (cigs - 1)) : 0;
-    const dropCig = who.drop === i ? 1 + Math.floor(rng() * cigs) : 0;
+    const lighterCig = who.lighter === i && !boss && cigs >= 2 ? 2 + Math.floor(rng() * (cigs - 1)) : 0;
+    const dropCig = who.drop === i && !boss ? 1 + Math.floor(rng() * cigs) : 0;
     const drop = { at: between(rng, 0.2, 0.7), len: between(rng, 45, 80) };
     /** 止まる区間の種類（出てくる順） */
     const holds: ('sleep' | 'drop')[] = [];
@@ -389,7 +391,7 @@ export function simulate(setup: Setup, rng: Rng, seed = 0): Race {
       ps.sort((a, b) => a.at - b.at);
       let pts = burn(rng, k, t, dur, ps);
       lit = k;
-      if (k >= 2) events.push({ t, who: i, text: k === 3 ? '話が盛りあがって3本目！' : '2本目に火をつけた', big: k === 3, kind: k === 3 ? 'third' : 'light' });
+      if (k >= 2) events.push({ t, who: i, text: k === 3 ? (boss ? '社長と盛りあがって3本目！' : '話が盛りあがって3本目！') : '2本目に火をつけた', big: k === 3, kind: k === 3 ? 'third' : 'light' });
       if (stop && stop.cig === k) {
         pts = cut(pts, 1 - stop.at);
         points.push(...pts);
@@ -435,31 +437,32 @@ export function simulate(setup: Setup, rng: Rng, seed = 0): Race {
       events.push({ t: points[points.length - 1].t - 0.5, who: i, text: 'あわてて戻っていった', big: true, kind: 'joushi' });
       happens.push('joushi');
     }
-    // 社長が入ってくると、話しこんでタバコがほとんど進まない。社長は帰らず、その子が出るときに一緒に出ていく
+    // 社長が入ってきて話しこむ（吸う速さはそのまま）。3本目に火をつける前に来て、「もう1本いいすか？」で3本目へ。
+    // 社長は帰らず、その子が出るときに一緒に出ていく
     let shacho: Runner['shacho'] = null;
-    if (i === shachoIdx) {
+    if (boss) {
       const start = points[0].t;
-      const end = points[points.length - 1].t;
-      const at = start + (end - start) * between(rng, SHACHO_AT[0], SHACHO_AT[1]);
-      const warp = (x: number) => (x < at ? x : at + (x - at) / TUNE.shachoSlow);
-      for (const p of points) p.t = warp(p.t);
-      for (const e of events) if (e.who === i) e.t = warp(e.t);
       const outT = points[points.length - 1].t;
+      const third = events.find((e) => e.who === i && e.kind === 'third')!;
+      // あいさつ（2行）ともう1本（2行）が、3本目の前に入るように来る
+      const room = TALK_GAP * 4.2 + 8;
+      const lo = start + (third.t - start) * SHACHO_AT[0];
+      const hi = Math.min(start + (third.t - start) * SHACHO_AT[1], third.t - room);
+      const at = hi > lo ? between(rng, lo, hi) : Math.max(start + 3, third.t - room);
       shacho = { at, until: outT };
       events.push({ t: at, who: i, text: '✨ 社長が来た！チャンス！', big: true, kind: 'shacho' });
-      // 会話: あいさつ → やりとり。3本目にいくなら、火をつける直前に「もう1本いいすか？」
-      const third = events.find((e) => e.who === i && e.kind === 'third' && e.t > at);
       const lines: { t: number; text: string }[] = [];
       const say = (t: number, pair: string[]) => pair.forEach((text, k) => lines.push({ t: t + k * TALK_GAP, text }));
-      say(at + 8, SHACHO_HELLO);
-      if (third && third.t - TALK_GAP * 2.2 > at + 8 + TALK_GAP * 2) say(third.t - TALK_GAP * 2.1, SHACHO_MORE);
+      const more = (s.max ?? 3) < 3 ? SHACHO_GIVE : SHACHO_MORE;
+      if (third.t - at >= room) say(at + 8, SHACHO_HELLO);
+      say(Math.max(at + 4, third.t - TALK_GAP * 2.1), more);
       const talks = [...SHACHO_TALKS];
       for (let tt = at + 8 + TALK_GAP * 3; tt + TALK_GAP < outT - 10 && talks.length; tt += TALK_GAP * 3) {
         if (lines.some((l) => Math.abs(l.t - tt) < TALK_GAP * 1.5 || Math.abs(l.t - (tt + TALK_GAP)) < TALK_GAP * 0.9)) continue;
         say(tt, talks.splice(Math.floor(rng() * talks.length), 1)[0]);
       }
       for (const l of lines) events.push({ t: l.t, who: i, text: l.text });
-      if (!stop) events.push({ t: outT - 0.5, who: i, text: '社長と楽しく出ていった', big: true, kind: 'shacho' });
+      events.push({ t: outT - 0.5, who: i, text: '社長と楽しく出ていった', big: true, kind: 'shacho' });
     }
     const out = points[points.length - 1].t;
     if (stop?.why === 'kura') {
