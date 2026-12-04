@@ -343,9 +343,20 @@ function Play({ session, onLeave }: { session: Session; onLeave: () => void }) {
                 )}
               </div>
             )}
-            {st.phase === 'lobby' && <p className="room-lead">みんながそろったら、だれかがスタートを押してね。ルーム番号 <b>{st.code}</b> か、上の 📤 で URL を送れるよ</p>}
-            <button className="btn gold big wide" onClick={start}>{st.round === 0 ? '第1レースを始める' : '次のレースを始める'}</button>
-            <p className="hint center">だれが押してもOK。押すと {betSec(st.round + 1)} 秒の受付が始まる</p>
+            {st.phase === 'lobby' && (
+              <p className="room-lead">
+                {st.isHost ? 'みんながそろったらスタートを押してね。' : `${st.hostName ?? 'ルームを作った人'} さんがスタートするのを待ってね。`}
+                ルーム番号 <b>{st.code}</b> か、上の 📤 で URL を送れるよ
+              </p>
+            )}
+            {st.isHost ? (
+              <>
+                <button className="btn gold big wide" onClick={start}>{st.round === 0 ? '第1レースを始める' : '次のレースを始める'}</button>
+                <p className="hint center">レースを始められるのは、ルームを作ったあなただけ。押すと {betSec(st.round + 1)} 秒の受付が始まる</p>
+              </>
+            ) : (
+              <p className="countdown">⏳ {st.hostName ?? 'ルームを作った人'} さんが{st.round === 0 ? '第1レース' : '次のレース'}を始めるのを待っています</p>
+            )}
           </>
         )}
 

@@ -24,7 +24,13 @@ describe('ルーム', () => {
   it('賭け → レース → 払い戻しが1回だけ。シードは締め切りまで配らない', async () => {
     const { store, code, a, b } = await setup();
     await act(store, { action: 'start', code, pid: a }, T0);
-    await act(store, { action: 'start', code, pid: b }, T0 + 10); // 2人目が押しても、2回始まらない
+    await act(store, { action: 'start', code, pid: a }, T0 + 10); // もう1回押しても、2回始まらない
+    // レースを始められるのは、ルームを作った人だけ
+    await expect(act(store, { action: 'start', code, pid: b }, T0 + 20)).rejects.toThrow('ルームを作った人だけ');
+    expect((await getState(store, code, a, T0 + 30)).isHost).toBe(true);
+    const sb0 = await getState(store, code, b, T0 + 30);
+    expect(sb0.isHost).toBe(false);
+    expect(sb0.hostName).toBe('ほすと');
     let s = await getState(store, code, a, T0 + 1000);
     expect(s.round).toBe(1);
     expect(s.phase).toBe('bet');
@@ -59,7 +65,7 @@ describe('ルーム', () => {
     expect(sa.news[0].text).toContain('最後まで吸っていたのは');
 
     // 次のレースで賭けはリセット
-    await act(store, { action: 'start', code, pid: b }, end + 1000);
+    await act(store, { action: 'start', code, pid: a }, end + 1000);
     const s2 = await getState(store, code, a, end + 2000);
     expect(s2.round).toBe(2);
     expect(s2.pools).toEqual([0, 0, 0, 0, 0]);

@@ -25,6 +25,9 @@ export type RoomState = {
   myBets: number[];
   me: { name: string; coins: number; loans: number } | null;
   players: PlayerRow[];
+  /** ルームを作った人（レースを始められるのはこの人だけ）。isHost は自分がそうか */
+  hostName: string | null;
+  isHost: boolean;
   news: News[];
   last: { round: number; winner: number; note: string; odds: number | null; pool: number; mine: { bet: number; back: number } | null } | null;
 };

@@ -6,6 +6,7 @@
  *   b:<pid>:<i> … いまのレースで i 番の子に賭けた額
  *   news:<seq>  … 速報（newsSeq で番号をふる）
  *   last        … 前のレースの結果（払い戻しは pid ごと）
+ *   host        … ルームを作った人の pid（レースを始められるのはこの人だけ）
  *   paid:<round> / start:<round> … 二重に払い戻し・二重にスタートしないための印
  * レースの進み（賭け → レース → 結果）は時刻から決まるので、だれかが読みに来たときに結果を確定させる。
  */
@@ -158,6 +159,8 @@ export async function getState(store: Store, code: string, pid: string | null, n
     myBets: (pid && byPid[pid]) || CHARS.map(() => 0),
     me: meRow,
     players,
+    hostName: h.host ? (h[`n:${h.host}`] ?? null) : null,
+    isHost: !h.host || (!!pid && pid === h.host),
     news,
     last: lastRaw && { round: lastRaw.round, winner: lastRaw.winner, note: lastRaw.note ?? '', odds: lastRaw.odds, pool: lastRaw.pool, mine: myPay ? { bet: myPay[0], back: myPay[1] } : null },
   };
@@ -183,6 +186,7 @@ export async function act(store: Store, a: RoomAction, now: number): Promise<Joi
     const meta: Meta = { round: 0, seed: 0, betEnd: 0, raceStart: 0 };
     await store.hset(key(code), { meta: JSON.stringify(meta) });
     const pid = await addPlayer(store, code, name, {});
+    await store.hset(key(code), { host: pid });
     return { code, pid };
   }
 
@@ -200,6 +204,8 @@ export async function act(store: Store, a: RoomAction, now: number): Promise<Joi
   const phase = phaseOf(m, now);
 
   if (a.action === 'start') {
+    // 古いルーム（host がない）は、だれでも始められる
+    if (h.host && h.host !== a.pid) throw new HttpError(403, 'レースを始められるのは、ルームを作った人だけ');
     if (phase === 'bet' || phase === 'race') return { ok: true };
     const round = m.round + 1;
     // 何人かが同時に押しても、始まるのは1回だけ
