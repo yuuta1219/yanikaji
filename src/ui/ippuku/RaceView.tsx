@@ -152,7 +152,7 @@ export function RaceView({ race, t, mine }: { race: Race; t: number; mine?: read
             ))}
             <div className="revive-call">
               🌈 {race.runners[rv.who].char.name} 復活！！
-              <small>{race.runners[rv.who].cigs}本まで吸いつづける！</small>
+              <small>止まらない！ 何本でも吸いつづける！</small>
             </div>
           </div>
         )}

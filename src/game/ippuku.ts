@@ -153,7 +153,7 @@ export type Span = { kind: SpanKind; from: number; to: number };
 
 /** ハプニング一覧（賭ける画面に出す）。rate は目安 */
 export const HAPPEN_LIST: { kind: SpanKind; icon: string; name: string; what: string; effect: string; rate: string }[] = [
-  { kind: 'revive', icon: '🌈', name: '復活のヤニカス', what: '最初に脱落した子が、3着が決まった瞬間によみがえる。止まらず10本まで吸い続ける', effect: '1着確定', rate: '3レースに1回（かならず）' },
+  { kind: 'revive', icon: '🌈', name: '復活のヤニカス', what: '最初に脱落した子が、3着が決まった瞬間によみがえる。止まらず何本でも吸い続ける（だんだん速くなる）', effect: '1着確定', rate: '3レースに1回（かならず）' },
   { kind: 'shacho', icon: '✨', name: '社長が来た', what: '社長が入ってきて話しこむ。「もう1本いいすか？」で、かならず3本目にいく（箱が空なら社長が1本くれる）。出るときも一緒', effect: '3本目確定（かなり有利）', rate: '2回に1回' },
   { kind: 'gacha', icon: '📱', name: 'ガチャ', what: 'スマホでガチャを引きはじめて、タバコを忘れる。神引きか爆死', effect: 'しばらく進まない（有利）', rate: '3回に1回' },
   { kind: 'lighter', icon: '🔥', name: 'ライター切れ', what: '2本目・3本目に火がつかない。となりの人に借りる', effect: '火がつくまで待つ（有利）', rate: '3回に1回' },
@@ -191,8 +191,6 @@ export const REVIVE_EVERY = 3;
 export const isReviveRound = (round: number) => round > 0 && round % REVIVE_EVERY === 0;
 /** 復活のとき、全員が止まって暗くなりロゴが出ている画面の秒 */
 export const REVIVE_FREEZE_SEC = 4.5;
-/** よみがえった子が吸う本数 */
-export const REVIVE_CIGS = 10;
 const REVIVE_LINES = ['……まだだ', 'まだ吸える……！', '（ヤニが、ヤニが足りない）', 'ヤニカスは死なない', 'もう1本……もう1本……'];
 
 /** 画面で、勝者が決まる（残りが1人になる）までの秒 */
@@ -232,7 +230,7 @@ export function raceNote(race: Race): string {
     names((r) => r.cigs >= 3 && !r.revived) && `3本目: ${names((r) => r.cigs >= 3 && !r.revived)}`,
     names((r) => r.kura) && `ヤニクラ: ${names((r) => r.kura)}`,
     names((r) => r.called) && `電話: ${names((r) => r.called)}`,
-    names((r) => !!r.revived) && `🌈 復活のヤニカス: ${names((r) => !!r.revived)}（${REVIVE_CIGS}本）`,
+    names((r) => !!r.revived) && `🌈 復活のヤニカス: ${names((r) => !!r.revived)}（${race.runners.find((r) => r.revived)?.cigs}本）`,
     names((r) => !!r.shacho) && `社長が来た: ${names((r) => !!r.shacho)}`,
     ...HAPPENS.map((h) => names((r) => r.happens.includes(h)) && `${HAPPEN_LABEL[h]}: ${names((r) => r.happens.includes(h))}`),
   ]
@@ -546,36 +544,47 @@ export function simulate(setup: Setup, rng: Rng, seed = 0): Race {
 
 /**
  * 復活のヤニカス。最初に脱落した子が、3着が決まった瞬間（残り2人になったとき）によみがえり、
- * 10本まで止まらず吸い続けて、かならず最後まで残る。
+ * 止まらず何本でも吸い続けて（だんだん速くなる）、かならず最後まで残る。
  */
 function applyRevive(race: Race): Race {
   const rng = seeded((race.seed ^ 0x9e3779b9) >>> 0);
   const [who, , third] = race.order;
   const r = race.runners[who];
   const at = race.runners[third].out;
-  const rest = race.order.slice(3).map((i) => race.runners[i].out);
-  const lastOther = Math.max(...rest);
-  const end = lastOther + Math.max(12, (lastOther - at) * 0.06);
+  const lastOther = Math.max(...race.order.slice(3).map((i) => race.runners[i].out));
+  // 画面の1秒が喫煙所の何秒か（決着は残りの2人のうち長いほうが出ていくとき）
+  const rate = lastOther / (REAL_WIN_SEC - REVIVE_FREEZE_SEC);
+  const end = lastOther + rate * 1.5;
   const from = r.out;
-  const first = r.cigs + 1;
-  const n = Math.max(1, REVIVE_CIGS - r.cigs);
-  const slot = (end - at) / n;
-  // よみがえった瞬間に次の1本へ。そこから10本目まで、つぎつぎ火をつける
   const events = race.events.filter((e) => !(e.who === who && e.t > from));
   events.push({ t: at, who, text: '🌈 復活のヤニカス！！', big: true, kind: 'revive' });
-  let t = at + Math.min(4, slot * 0.1);
   const lines = [...REVIVE_LINES];
-  for (let k = first; k <= REVIVE_CIGS; k++) {
-    const dur = Math.max(1, at + slot * (k - first + 1) - t - 0.5);
+  // よみがえった瞬間に次の1本へ。1本ごとに速くなって、決着まで何本でも火をつける（少なくとも10本目まで）
+  const start = at + rate * 0.3;
+  const win = (end - start) / rate; // 吸っていられる画面の秒
+  const gap = 0.1;
+  let ds: number[] = [];
+  for (let real = 1.6, sum = 0; sum < win; real = Math.max(0.4, real * 0.88)) {
+    ds.push(real);
+    sum += real + gap;
+  }
+  if (r.cigs + ds.length < 10) ds = Array.from({ length: 10 - r.cigs }, () => 1);
+  const total = ds.reduce((x, y) => x + y + gap, 0);
+  ds = ds.map((d) => (d * win) / total);
+  let t = start;
+  let k = r.cigs;
+  for (const d of ds) {
+    k++;
+    const dur = Math.max(1, rate * d);
     const pts = burn(rng, k, t, dur);
     r.points.push(...pts);
-    const last = k === REVIVE_CIGS;
-    events.push({ t, who, text: last ? `🌈 ${k}本目！！ 止まらない！` : `${k}本目！`, big: last, kind: last ? 'revive' : 'light' });
-    if (lines.length && !last) events.push({ t: t + dur * 0.5, who, text: lines.splice(Math.floor(rng() * lines.length), 1)[0] });
-    t = pts[pts.length - 1].t + 0.5;
+    const big = k % 5 === 0;
+    events.push({ t, who, text: big ? `🌈 ${k}本目！！ 止まらない！` : `${k}本目！`, big, kind: big ? 'revive' : 'light' });
+    if (lines.length && k % 3 === 1) events.push({ t: t + dur * 0.5, who, text: lines.splice(Math.floor(rng() * lines.length), 1)[0] });
+    t = pts[pts.length - 1].t + (rate * gap * win) / total;
   }
   r.out = r.points[r.points.length - 1].t;
-  r.cigs = REVIVE_CIGS;
+  r.cigs = k;
   r.revived = { from, at };
   r.spans = [...r.spans.filter((x) => x.to <= from), { kind: 'revive', from: at, to: r.out }];
   events.sort((a, b) => a.t - b.t);
