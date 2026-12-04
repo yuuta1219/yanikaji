@@ -281,7 +281,7 @@ export function thirdChance(c: Char, s: Situation, p: Place): number {
 
 /** ヤニクラで帰る確率 */
 export function kuraChance(s: Situation): number {
-  return 0.07 + (s.kura ?? 0) * 0.6;
+  return 0.125 + (s.kura ?? 0) * 0.8;
 }
 
 /** 場面が、その子にどう効くか（性格しだい） */

@@ -29,7 +29,7 @@ export function BetBoard({
         <span className="place-label">いまの場面</span>
         <b>{place.name}</b>
         <small>{place.hint}</small>
-        <p className="place-rule">場面の効き方は子の性格しだい。状況は1人ずつちがう。いちばん最後まで喫煙所に残って吸っていた子が勝ち。基本はみんな2本。たまにヤニクラで倒れる子や、話が盛りあがって3本目にいく子がいる。2回に1回は社長が乱入。ほかにもライター切れ・火種ポロリ・上司の見回り・ガチャ沼など、見えないハプニングが起きる。</p>
+        <p className="place-rule">場面の効き方は子の性格しだい。状況は1人ずつちがう。いちばん最後まで喫煙所に残って吸っていた子が勝ち。基本はみんな2本。たまにヤニクラで倒れる子や、話が盛りあがって3本目にいく子がいる。2回に1回は社長が乱入。</p>
       </div>
       <img src="./img/ippuku/shacho.webp" alt="" hidden />
       <div className="runners">

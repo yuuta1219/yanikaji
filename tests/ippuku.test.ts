@@ -26,7 +26,9 @@ describe('一服レース', () => {
       if (r.runners.some((x) => x.kura)) kura++;
     }
     expect(third / 400).toBeGreaterThan(0.2);
-    expect(kura / 400).toBeGreaterThan(0.15);
+    // ヤニクラは2回に1回くらい、だれかに起きる
+    expect(kura / 400).toBeGreaterThan(0.4);
+    expect(kura / 400).toBeLessThan(0.6);
   });
 
   it('社長は2回に1回、1人のところに来て、帰らない。来た子はかならず3本目にいく', () => {
