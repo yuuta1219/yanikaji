@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CHARS, PLACES, REAL_WIN_SEC, SITUATIONS, crowdOdds, fixedOdds, guideChances, makeRace, worldTime } from '../game/ippuku';
+import { CHARS, PLACES, REAL_WIN_SEC, REVIVE_FREEZE_SEC, SITUATIONS, crowdOdds, fixedOdds, guideChances, isReviveRound, makeRace, reviveRealAt, worldTime } from '../game/ippuku';
 import { loadSession, roomApi, saveSession, type Session } from '../online/api';
-import { BET_SEC, type News, type RoomState } from '../online/types';
+import { ROOM_LOAN, betSec, netOf, type News, type RoomState } from '../online/types';
 import { LINES } from '../voice/lines';
 import { ChipPicker, fmt } from './common';
 import { BetBoard } from './ippuku/BetBoard';
@@ -165,7 +165,7 @@ function Play({ session, onLeave }: { session: Session; onLeave: () => void }) {
     return guideChances({ place: PLACES[st.setup.place], situations: st.setup.situations.map((i) => SITUATIONS[i]) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setupKey]);
-  const race = useMemo(() => (st?.seed != null ? makeRace(st.seed) : null), [st?.seed]);
+  const race = useMemo(() => (st?.seed != null ? makeRace(st.seed, isReviveRound(st.round)) : null), [st?.seed, st?.round]);
   const raceT = useRaceClock(st?.phase === 'race' && st.seed != null ? st.raceStart : null, now);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -184,6 +184,15 @@ function Play({ session, onLeave }: { session: Session; onLeave: () => void }) {
       spoke.current.add(k);
       sfx.chip();
       bgm.start();
+    }
+    const rv = reviveRealAt(race);
+    if (rv !== null && raceT >= rv && raceT < REAL_WIN_SEC && !spoke.current.has(`${st.round}:revive`)) {
+      spoke.current.add(`${st.round}:revive`);
+      sfx.stop();
+    }
+    if (rv !== null && raceT >= rv + REVIVE_FREEZE_SEC && raceT < REAL_WIN_SEC && !spoke.current.has(`${st.round}:revived`)) {
+      spoke.current.add(`${st.round}:revived`);
+      sfx.big();
     }
     if (raceT < REAL_WIN_SEC) bgm.setRate(raceRate(raceT, REAL_WIN_SEC));
     for (const kind of ['shacho', 'third', 'kura'] as const) {
@@ -263,6 +272,7 @@ function Play({ session, onLeave }: { session: Session; onLeave: () => void }) {
         <div className="coins">
           <span className="coin-icon" />
           {fmt(st.me?.coins ?? 0)}
+          {!!st.me?.loans && <span className="debt">借金 {fmt(st.me.loans * ROOM_LOAN)}</span>}
         </div>
       </header>
 
@@ -335,19 +345,20 @@ function Play({ session, onLeave }: { session: Session; onLeave: () => void }) {
             )}
             {st.phase === 'lobby' && <p className="room-lead">みんながそろったら、だれかがスタートを押してね。ルーム番号 <b>{st.code}</b> か、上の 📤 で URL を送れるよ</p>}
             <button className="btn gold big wide" onClick={start}>{st.round === 0 ? '第1レースを始める' : '次のレースを始める'}</button>
-            <p className="hint center">だれが押してもOK。押すと {BET_SEC} 秒の受付が始まる</p>
+            <p className="hint center">だれが押してもOK。押すと {betSec(st.round + 1)} 秒の受付が始まる</p>
           </>
         )}
 
         <section className="ranking">
           <h2>順位 {myRank > 0 && <small>あなたは {myRank} 位</small>}</h2>
+          <p className="ranking-rule">点 ＝ コイン − 借金（すっからかんになると {fmt(ROOM_LOAN)}枚借りる）</p>
           <ol>
             {(showAll ? st.players : st.players.slice(0, 10)).map((p, i) => (
               <li key={p.name} className={p.me ? 'me' : ''}>
                 <span className="rank">{i + 1}</span>
                 <span className="name">{p.name}</span>
-                {p.loans > 0 && <span className="loan">借{p.loans}</span>}
-                <span className="pts">{fmt(p.coins)}</span>
+                {p.loans > 0 && <span className="loan">借金 {fmt(p.loans * ROOM_LOAN)}</span>}
+                <span className={`pts ${netOf(p) < 0 ? 'minus' : ''}`}>{netOf(p) < 0 ? '−' : ''}{fmt(Math.abs(netOf(p)))}</span>
               </li>
             ))}
           </ol>

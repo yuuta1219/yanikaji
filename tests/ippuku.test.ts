@@ -1,4 +1,4 @@
-import { CHARS, HAPPENS, crowdOdds, drawSetup, fixedOdds, makeRace, seeded, stateAt, winChances } from '../src/game/ippuku';
+import { CHARS, HAPPENS, REAL_WIN_SEC, REVIVE_CIGS, REVIVE_FREEZE_SEC, decidedAt, isReviveRound, reviveRealAt, worldTime, crowdOdds, drawSetup, fixedOdds, makeRace, seeded, stateAt, winChances } from '../src/game/ippuku';
 
 describe('一服レース', () => {
   it('同じシードなら同じレース', () => {
@@ -72,6 +72,32 @@ describe('一服レース', () => {
     }
     for (const h of HAPPENS) expect(n[h] / 600).toBeGreaterThan(0.15);
     expect(any / 600).toBeGreaterThan(0.85);
+  });
+
+  it('復活のヤニカス: 3レースに1回。最初に脱落した子が、3着が決まった瞬間によみがえって10本吸い、かならず1着', () => {
+    expect([1, 2, 3, 4, 5, 6].map(isReviveRound)).toEqual([false, false, true, false, false, true]);
+    for (let seed = 1; seed <= 300; seed++) {
+      const plain = makeRace(seed);
+      const r = makeRace(seed, true);
+      const who = plain.order[0];
+      const third = plain.runners[plain.order[2]].out;
+      expect(r.winner).toBe(who);
+      expect(r.revive).toEqual({ who, at: third });
+      expect(r.order).toEqual([...plain.order.slice(1), who]);
+      const x = r.runners[who];
+      expect(x.cigs).toBe(REVIVE_CIGS);
+      expect(x.out).toBeGreaterThan(Math.max(...r.runners.filter((_, i) => i !== who).map((y) => y.out)));
+      // 脱落してからよみがえるまでは出ていったまま、よみがえったら吸っている
+      expect(stateAt(x, (plain.runners[who].out + third) / 2).out).toBe(true);
+      expect(stateAt(x, third + 1).out).toBe(false);
+      // 3着が決まった瞬間に時間が止まり、止まっている分を足しても決着は40秒
+      const at = reviveRealAt(r)!;
+      expect(worldTime(r, at + 0.01)).toBeCloseTo(third, 6);
+      expect(worldTime(r, at + REVIVE_FREEZE_SEC - 0.01)).toBeCloseTo(third, 6);
+      expect(worldTime(r, REAL_WIN_SEC)).toBeCloseTo(decidedAt(r), 6);
+      // ほかの子は変わらない
+      for (const [i, y] of r.runners.entries()) if (i !== who) expect(y.out).toBe(plain.runners[i].out);
+    }
   });
 
   it('5人とも、それなりに勝つ', () => {

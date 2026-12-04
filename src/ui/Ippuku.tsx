@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CHARS, REAL_WIN_SEC, fixedOdds, makeRace, raceNote, winChances, worldTime } from '../game/ippuku';
+import { CHARS, REAL_WIN_SEC, fixedOdds, REVIVE_FREEZE_SEC, isReviveRound, makeRace, raceNote, reviveRealAt, winChances, worldTime } from '../game/ippuku';
 import { randInt } from '../game/rng';
 import { ChipPicker, fmt, type GameProps } from './common';
 import { BetBoard } from './ippuku/BetBoard';
@@ -14,10 +14,12 @@ const empty = () => CHARS.map(() => 0);
 /** 一服レース（1人で遊ぶ版）。オッズは、見えている情報から見積もった勝率で決まる */
 export function Ippuku({ coins, spend, settle, onEvent }: GameProps & { onEvent?: (kind: 'third' | 'kura' | 'shacho', name: string) => void }) {
   const [seed, setSeed] = useState(() => randInt(2 ** 31));
-  const race = useMemo(() => makeRace(seed), [seed]);
-  // 開発用: window.__seed(123) でレースを決める
+  // 何レース目か。3レースに1回、復活のヤニカスが起きる
+  const [round, setRound] = useState(1);
+  const race = useMemo(() => makeRace(seed, isReviveRound(round)), [seed, round]);
+  // 開発用: window.__seed(123) でレースを決める。__round(3) で復活のヤニカスが起きるレースにする
   useEffect(() => {
-    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__seed = setSeed;
+    if (import.meta.env.DEV) Object.assign(window, { __seed: setSeed, __round: setRound });
   }, []);
   const setup = useMemo(() => ({ place: race.place, situations: race.runners.map((r) => r.situation) }), [race]);
   const odds = useMemo(() => winChances(setup, 1500, seed ^ 0x5bd1e995).map(fixedOdds), [setup, seed]);
@@ -43,6 +45,15 @@ export function Ippuku({ coins, spend, settle, onEvent }: GameProps & { onEvent?
         }
         sfx.tick();
       }
+    }
+    const rv = reviveRealAt(race);
+    if (rv !== null && t >= rv && !said.current.has('revive')) {
+      said.current.add('revive');
+      sfx.stop();
+    }
+    if (rv !== null && t >= rv + REVIVE_FREEZE_SEC && !said.current.has('revived')) {
+      said.current.add('revived');
+      sfx.big();
     }
     if (t < REAL_WIN_SEC) bgm.setRate(raceRate(t, REAL_WIN_SEC));
     if (t >= REAL_WIN_SEC && !said.current.has('win')) {
@@ -70,6 +81,7 @@ export function Ippuku({ coins, spend, settle, onEvent }: GameProps & { onEvent?
 
   function next() {
     setSeed(randInt(2 ** 31));
+    setRound((r) => r + 1);
     setBets(empty());
     setStartAt(null);
     setDone(null);

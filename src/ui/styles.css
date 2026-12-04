@@ -344,6 +344,9 @@ button.card:hover { transform: translateY(-4px); }
 .ranking .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ranking .loan { font-size: 0.68rem; color: #ff8b8b; border: 1px solid #ff8b8b; border-radius: 999px; padding: 0 6px; }
 .ranking .pts { font-variant-numeric: tabular-nums; font-weight: 700; }
+.ranking .pts.minus { color: #ff8b8b; }
+.ranking-rule { margin: -2px 0 6px; font-size: 0.72rem; color: var(--dim); }
+.coins .debt { margin-left: 8px; font-size: 0.72rem; font-weight: 900; color: #ff8b8b; border: 1px solid #ff8b8b; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
 .news li { font-size: 0.85rem; padding: 4px 0; color: var(--dim); }
 .news li.big { color: var(--gold-hi); font-weight: 900; }
 .news li.win { color: var(--ink); font-weight: 700; }
@@ -549,3 +552,45 @@ button.card:hover { transform: translateY(-4px); }
   .win-pay { font-size: 3rem; }
 }
 @media (min-width: 1000px) { .cam-hap { font-size: 0.95rem; bottom: 62px; } .race-cutin { padding: 16px; font-size: 1.3rem; } }
+
+/* ===== 復活のヤニカス ===== */
+/* 時間が止まる: カメラの中の動き（煙・火・揺れ）を全部止める */
+.race.frozen .cam, .race.frozen .cam * { animation-play-state: paused !important; transition: none !important; }
+.race.frozen .cam { filter: grayscale(0.6) brightness(0.55); }
+.revive-dark { position: fixed; inset: 0; z-index: 70; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 16px; background: radial-gradient(circle at 50% 45%, rgba(20, 10, 30, 0.55), rgba(0, 0, 0, 0.92) 70%); animation: revive-dim 0.8s ease-out both; pointer-events: none; text-align: center; }
+.revive-logo { display: flex; flex-direction: column; align-items: center; line-height: 0.95; transform: skew(-6deg); animation: revive-logo 1.1s 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.revive-logo small { font-size: clamp(1rem, 4.5vw, 1.6rem); font-weight: 900; color: #e8dcc0; letter-spacing: 0.2em; margin-bottom: 6px; transform: skew(6deg); }
+.revive-logo b { font-size: clamp(2.6rem, 12vw, 6rem); font-weight: 900; letter-spacing: 0.04em; background: linear-gradient(90deg, #ff3b3b, #ff9f1a, #ffe14a, #4dff7a, #3bd4ff, #6b5bff, #e14aff, #ff3b3b); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 2px #fff; filter: drop-shadow(0 4px 0 #1a0d24) drop-shadow(0 0 22px rgba(255, 255, 255, 0.55)); animation: rainbow-move 1.6s linear infinite; }
+.revive-logo b.big { font-size: clamp(3.6rem, 19vw, 10rem); -webkit-text-stroke: 3px #fff; }
+.revive-who { margin: 0; font-size: clamp(1rem, 4.4vw, 1.5rem); font-weight: 900; color: #fff; text-shadow: 0 2px 0 #000, 0 0 12px rgba(180, 120, 255, 0.9); animation: win-pop 0.4s 2.2s both; }
+@keyframes revive-dim { from { opacity: 0; } to { opacity: 1; } }
+@keyframes revive-logo { 0% { transform: skew(-6deg) scale(3.5); opacity: 0; filter: blur(8px); } 60% { opacity: 1; filter: blur(0); } 100% { transform: skew(-6deg) scale(1); opacity: 1; } }
+@keyframes rainbow-move { to { background-position: 200% 0; } }
+
+/* よみがえる: 画面が揺れて、虹の光が噴き出す */
+.race.rising .cam { animation: revive-shake 0.12s linear 14; }
+@keyframes revive-shake { 0% { transform: translate(0, 0); } 25% { transform: translate(-7px, 4px); } 50% { transform: translate(6px, -5px); } 75% { transform: translate(-4px, -3px); } 100% { transform: translate(0, 0); } }
+.revive-burst { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
+.revive-flash { position: absolute; inset: 0; background: #fff; animation: revive-flash 0.9s ease-out both; }
+@keyframes revive-flash { 0% { opacity: 1; } 15% { opacity: 0.2; } 25% { opacity: 0.9; } 100% { opacity: 0; } }
+.revive-rays { position: absolute; left: 50%; top: 50%; width: 240vmax; height: 240vmax; margin: -120vmax 0 0 -120vmax; background: repeating-conic-gradient(from 0deg, rgba(255, 59, 59, 0.28) 0deg 6deg, rgba(255, 225, 74, 0.28) 6deg 12deg, rgba(77, 255, 122, 0.28) 12deg 18deg, rgba(59, 212, 255, 0.28) 18deg 24deg, rgba(225, 74, 255, 0.28) 24deg 30deg); animation: win-spin 3s linear infinite, revive-fadeout 3.6s ease-in both; }
+@keyframes revive-fadeout { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.revive-burst i { position: absolute; bottom: -20px; width: 12px; height: 22px; border-radius: 4px; animation: revive-up 1.6s cubic-bezier(0.2, 0.8, 0.3, 1) infinite; box-shadow: 0 0 10px currentColor; }
+@keyframes revive-up { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(-110vh) rotate(720deg); opacity: 0.6; } }
+.revive-call { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) skew(-6deg); width: max-content; max-width: calc(100vw - 32px); text-align: center; font-size: clamp(2rem, 9vw, 5rem); font-weight: 900; line-height: 1.05; color: #fff; -webkit-text-stroke: 2px #2a0a3a; paint-order: stroke fill; text-shadow: 0 0 18px #ff4af0, 0 0 36px #3bd4ff, 4px 4px 0 #2a0a3a; animation: revive-call 3.6s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.revive-call small { display: block; margin-top: 8px; font-size: 0.38em; -webkit-text-stroke: 1px #2a0a3a; }
+@keyframes revive-call { 0% { transform: translate(-50%, -50%) skew(-6deg) scale(0.2) rotate(-20deg); opacity: 0; } 12% { transform: translate(-50%, -50%) skew(-6deg) scale(1.25) rotate(4deg); opacity: 1; } 20% { transform: translate(-50%, -50%) skew(-6deg) scale(1) rotate(0); } 80% { opacity: 1; } 100% { transform: translate(-50%, -50%) skew(-6deg) scale(1.1); opacity: 0; } }
+
+/* よみがえった子のカメラ: 虹のふち。よみがえる瞬間は光って跳ねる */
+.cam.revived { border-color: transparent; box-shadow: 0 0 0 3px #fff, 0 0 22px 6px rgba(255, 120, 240, 0.7), 0 0 40px 10px rgba(80, 200, 255, 0.5); animation: revive-border 1.2s linear infinite; z-index: 1; }
+@keyframes revive-border { 0% { box-shadow: 0 0 0 3px #ff3b3b, 0 0 24px 6px rgba(255, 59, 59, 0.7); } 20% { box-shadow: 0 0 0 3px #ffe14a, 0 0 24px 6px rgba(255, 225, 74, 0.7); } 40% { box-shadow: 0 0 0 3px #4dff7a, 0 0 24px 6px rgba(77, 255, 122, 0.7); } 60% { box-shadow: 0 0 0 3px #3bd4ff, 0 0 24px 6px rgba(59, 212, 255, 0.7); } 80% { box-shadow: 0 0 0 3px #e14aff, 0 0 24px 6px rgba(225, 74, 255, 0.7); } 100% { box-shadow: 0 0 0 3px #ff3b3b, 0 0 24px 6px rgba(255, 59, 59, 0.7); } }
+.cam.revived .cam-bg { filter: saturate(1.4) brightness(1.1) hue-rotate(0deg); animation: revive-hue 2s linear infinite; }
+@keyframes revive-hue { to { filter: saturate(1.4) brightness(1.1) hue-rotate(360deg); } }
+.cam.revived .cam-char { filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 18px #ff9af0); }
+.cam.revived.rising .cam-char { animation: revive-rise 0.9s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
+@keyframes revive-rise { 0% { transform: translateX(-50%) translateY(40%) scale(0.4) rotate(-90deg); opacity: 0; } 100% { transform: translateX(-50%) translateY(0) scale(1) rotate(0); opacity: 1; } }
+.cam-revive { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; }
+.cam-revive b { font-size: 2.4rem; font-weight: 900; color: #fff; -webkit-text-stroke: 2px #6b1a8a; paint-order: stroke fill; text-shadow: 0 0 14px #ff4af0, 0 0 28px #3bd4ff; animation: stamp 0.4s ease-out, win-shake 0.3s 0.4s 4; }
+.cam.revived .cam-second { background: linear-gradient(90deg, #ff3b3b, #ff9f1a, #ffe14a, #4dff7a, #3bd4ff, #6b5bff, #e14aff); background-size: 200% 100%; color: #fff; text-shadow: 0 1px 2px #000; animation: rainbow-move 1.2s linear infinite; font-size: 0.85rem; }
+.cam.hap-revive .cam-hap { background: linear-gradient(90deg, #ff3b3b, #ffe14a, #4dff7a, #3bd4ff, #e14aff); background-size: 200% 100%; animation: rainbow-move 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .race.rising .cam, .revive-rays, .revive-burst i { animation: none; } }

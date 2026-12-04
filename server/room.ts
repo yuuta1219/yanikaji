@@ -9,8 +9,8 @@
  *   paid:<round> / start:<round> … 二重に払い戻し・二重にスタートしないための印
  * レースの進み（賭け → レース → 結果）は時刻から決まるので、だれかが読みに来たときに結果を確定させる。
  */
-import { raceNote, CHARS, PLACES, REAL_AFTER_SEC, REAL_WIN_SEC, SITUATIONS, crowdOdds, drawSetup, guideChances, makeRace, seeded } from '../src/game/ippuku.js';
-import { BET_SEC, GAP_SEC, ROOM_COINS, ROOM_LOAN, type JoinResult, type News, type NewsKind, type Phase, type RoomAction, type RoomState } from '../src/online/types.js';
+import { raceNote, isReviveRound, CHARS, PLACES, REAL_AFTER_SEC, REAL_WIN_SEC, SITUATIONS, crowdOdds, drawSetup, guideChances, makeRace, seeded } from '../src/game/ippuku.js';
+import { GAP_SEC, ROOM_COINS, ROOM_LOAN, betSec, netOf, type JoinResult, type News, type NewsKind, type Phase, type RoomAction, type RoomState } from '../src/online/types.js';
 import type { Store } from './store.js';
 
 const TTL = 60 * 60 * 12;
@@ -81,7 +81,7 @@ async function settle(store: Store, code: string, h: Record<string, string>, now
   if (phaseOf(m, now) !== 'result' || h[`paid:${m.round}`]) return false;
   if (!(await store.hsetnx(key(code), `paid:${m.round}`, '1'))) return false;
 
-  const race = makeRace(m.seed);
+  const race = makeRace(m.seed, isReviveRound(m.round));
   const w = race.winner;
   const { pools, byPid } = betsOf(h);
   const total = pools.reduce((a, b) => a + b, 0);
@@ -103,8 +103,8 @@ async function settle(store: Store, code: string, h: Record<string, string>, now
     if (back >= bet * 4 && back - bet >= 2000) news.push([`🎉 ${name(pid)} さんが ${winnerName} で +${fmt(back)}枚！`, 'big']);
     if (coins < 10) {
       await store.hincrby(key(code), `c:${pid}`, ROOM_LOAN);
-      await store.hincrby(key(code), `l:${pid}`, 1);
-      news.push([`💸 ${name(pid)} さんがすっからかん。やにかわから ${fmt(ROOM_LOAN)}枚借りた`, 'info']);
+      const loans = await store.hincrby(key(code), `l:${pid}`, 1);
+      news.push([`💸 ${name(pid)} さんがすっからかん。やにかわから ${fmt(ROOM_LOAN)}枚借りた（借金 ${fmt(ROOM_LOAN * loans)}枚）`, 'info']);
     }
   }
   // 新しい順に並ぶので、1着の知らせを最後に入れていちばん上に出す
@@ -134,7 +134,7 @@ export async function getState(store: Store, code: string, pid: string | null, n
     .map((f) => f.slice(2));
   const players = pids
     .map((p) => ({ name: h[`n:${p}`], coins: Number(h[`c:${p}`] ?? 0), loans: Number(h[`l:${p}`] ?? 0), me: p === pid }))
-    .sort((a, b) => b.coins - a.coins - (b.loans - a.loans) * ROOM_LOAN);
+    .sort((a, b) => netOf(b) - netOf(a));
   const news: News[] = Object.entries(h)
     .filter(([f]) => f.startsWith('news:'))
     .map(([, v]) => JSON.parse(v) as News)
@@ -207,7 +207,7 @@ export async function act(store: Store, a: RoomAction, now: number): Promise<Joi
     await settle(store, code, h, now);
     const old = Object.keys(h).filter((f) => f.startsWith('b:') || f.startsWith('paid:') || (f.startsWith('start:') && f !== `start:${round}`));
     await store.hdel(key(code), old);
-    const betEnd = now + BET_SEC * 1000;
+    const betEnd = now + betSec(round) * 1000;
     const next: Meta = { round, seed: newSeed(), betEnd, raceStart: betEnd + GAP_SEC * 1000 };
     await store.hset(key(code), { meta: JSON.stringify(next) });
     await store.expire(key(code), TTL);

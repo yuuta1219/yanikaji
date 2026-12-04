@@ -37,10 +37,14 @@ export type RoomAction =
 
 export type JoinResult = { code: string; pid: string };
 
-/** 賭けを受けつける秒 */
+/** 賭けを受けつける秒。第1レースだけ長め（ルールを読む時間）、2レース目からは短く */
 export const BET_SEC = 30;
+export const BET_SEC_NEXT = 15;
+export const betSec = (round: number) => (round <= 1 ? BET_SEC : BET_SEC_NEXT);
 /** 締め切りからレース開始までの秒 */
 export const GAP_SEC = 2;
 export const ROOM_COINS = 10000;
-/** すっからかんになったら貸す枚数 */
-export const ROOM_LOAN = 3000;
+/** すっからかんになったら貸す枚数。順位はこのぶんを借金として引いて決める */
+export const ROOM_LOAN = 10000;
+/** 借金を引いた、順位に使う点 */
+export const netOf = (p: { coins: number; loans: number }) => p.coins - p.loans * ROOM_LOAN;

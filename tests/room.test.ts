@@ -1,7 +1,7 @@
 import { act, getState } from '../server/room';
 import { memoryStore } from '../server/store';
 import { crowdOdds, drawSetup, guideChances, makeRace, seeded } from '../src/game/ippuku';
-import { BET_SEC, ROOM_COINS } from '../src/online/types';
+import { BET_SEC, BET_SEC_NEXT, ROOM_COINS, ROOM_LOAN } from '../src/online/types';
 
 const T0 = 1_700_000_000_000;
 
@@ -63,6 +63,26 @@ describe('ルーム', () => {
     const s2 = await getState(store, code, a, end + 2000);
     expect(s2.round).toBe(2);
     expect(s2.pools).toEqual([0, 0, 0, 0, 0]);
+    // 受付は第1レースだけ30秒、2レース目からは15秒
+    expect(BET_SEC).toBe(30);
+    expect(BET_SEC_NEXT).toBe(15);
+    expect(s2.betEnd - (end + 1000)).toBe(BET_SEC_NEXT * 1000);
+  });
+
+  it('すっからかんになると1万枚借りる。順位は借金を引いた点で決まる', async () => {
+    const { store, code, a, b } = await setup();
+    await act(store, { action: 'start', code, pid: a }, T0);
+    // テストなので、ルームの中身からシードをのぞいて、はずれる子を選ぶ
+    const meta = JSON.parse((await store.hgetall(`yanikaji:room:${code}`)).meta);
+    const lose = (makeRace(meta.seed).winner + 1) % 5;
+    await act(store, { action: 'bet', code, pid: a, i: lose, amount: ROOM_COINS }, T0 + 1000);
+    const s = await getState(store, code, b, T0 + 120_000);
+    const pa = s.players.find((p) => !p.me)!;
+    expect(pa.loans).toBe(1);
+    expect(pa.coins).toBe(ROOM_LOAN);
+    // a はコイン 10000 だけど借金 10000 で 0点。b は 10000点で1位
+    expect(s.players[0].me).toBe(true);
+    expect(s.news.some((n) => n.text.includes('借金 10,000枚'))).toBe(true);
   });
 
   it('知らないルーム・入っていない人ははじく', async () => {
