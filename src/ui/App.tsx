@@ -3,6 +3,7 @@ import { START_COINS, loadSave, newSave, reaction, writeSave, type Save } from '
 import { LINES, type Scene as LineScene } from '../voice/lines';
 import { Baccarat } from './Baccarat';
 import { Ippuku } from './Ippuku';
+import { CharGuide } from './ippuku/CharGuide';
 import { fmt, type GameProps } from './common';
 import { Poker } from './Poker';
 import { Room } from './Room';
@@ -162,6 +163,7 @@ export function App() {
 
   if (screen === 'title' || !save) {
     return (
+      <>
       <div className="title-screen yk" style={{ backgroundImage: 'url(./img/ippuku/room.jpg)' }}>
         <div className="title-box">
           <p className="kicker">YANIKASU GRAND PRIX</p>
@@ -183,8 +185,11 @@ export function App() {
           <button className="yk-extra" onClick={() => (save ? enter(false) : enter(true))}>おまけ：ヤニかわカジノ →</button>
           <p className="note">音が出ます · 本物のお金は使いません</p>
         </div>
+        <a className="yk-scroll" href="#chars">▼ 出走やにかわ紹介</a>
         <footer className="credit">VOICEVOX:あんこもん</footer>
       </div>
+      <CharGuide />
+      </>
     );
   }
 

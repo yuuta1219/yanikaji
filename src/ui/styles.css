@@ -594,3 +594,36 @@ button.card:hover { transform: translateY(-4px); }
 .cam.revived .cam-second { background: linear-gradient(90deg, #ff3b3b, #ff9f1a, #ffe14a, #4dff7a, #3bd4ff, #6b5bff, #e14aff); background-size: 200% 100%; color: #fff; text-shadow: 0 1px 2px #000; animation: rainbow-move 1.2s linear infinite; font-size: 0.85rem; }
 .cam.hap-revive .cam-hap { background: linear-gradient(90deg, #ff3b3b, #ffe14a, #4dff7a, #3bd4ff, #e14aff); background-size: 200% 100%; animation: rainbow-move 1.2s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .race.rising .cam, .revive-rays, .revive-burst i { animation: none; } }
+
+/* ===== タイトルのキャラ紹介 ===== */
+html { scroll-behavior: smooth; }
+.yk-scroll { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2; color: var(--gold-hi); font-size: 0.85rem; font-weight: 900; text-decoration: none; letter-spacing: 0.08em; white-space: nowrap; animation: yk-bounce 1.4s ease-in-out infinite; }
+@keyframes yk-bounce { 50% { translate: 0 5px; } }
+.yk-guide { padding: 48px 16px 64px; max-width: 1180px; margin: 0 auto; }
+.yk-guide h2 { margin: 4px 0 6px; font-size: clamp(1.8rem, 7vw, 2.8rem); font-weight: 900; color: var(--gold-hi); text-shadow: 0 2px 0 #6b4513; }
+.yk-guide-lead { margin: 0 0 22px; color: var(--dim); line-height: 1.7; }
+.yk-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.yk-card { display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: linear-gradient(160deg, #2c1a1f, #1a1013); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.yk-card-pic { position: relative; aspect-ratio: 16 / 10; background: center 30% / cover; }
+.yk-card-pic::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 7, 10, 0.1), rgba(14, 7, 10, 0.75)); }
+.yk-card-pic img { position: absolute; left: 50%; bottom: -6%; height: 112%; transform: translateX(-50%); filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.6)); }
+.yk-card-no { position: absolute; left: 12px; top: 8px; font-family: var(--serif); font-size: 2rem; font-weight: 900; color: var(--gold-hi); text-shadow: 0 2px 0 #000; }
+.yk-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+.yk-card-catch { color: #ffb38a; font-weight: 900; font-size: 0.8rem; letter-spacing: 0.06em; }
+.yk-card h3 { margin: 0; font-size: 1.5rem; font-weight: 900; color: var(--gold-hi); }
+.yk-card-text { margin: 0; font-size: 0.9rem; line-height: 1.7; color: var(--ink); }
+.yk-stats { margin: 4px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+.yk-stat { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.yk-stat dt { font-size: 0.75rem; color: var(--dim); white-space: nowrap; }
+.yk-stat dd { margin: 0; display: flex; gap: 3px; }
+.yk-stat i { width: 10px; height: 10px; border-radius: 3px; background: rgba(242, 213, 143, 0.15); }
+.yk-stat i.on { background: linear-gradient(180deg, #ffe08a, #ff9a1f); box-shadow: 0 0 6px rgba(255, 170, 60, 0.5); }
+.yk-card-tip { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 216, 74, 0.08); border: 1px dashed rgba(255, 216, 74, 0.35); font-size: 0.85rem; font-weight: 700; color: #ffe9a8; }
+@media (min-width: 1000px) {
+  .yk-guide { padding: 72px 32px 96px; }
+  .yk-guide-lead { font-size: 1.1rem; }
+  .yk-cards { grid-template-columns: repeat(3, 1fr); }
+  .yk-card h3 { font-size: 1.7rem; }
+  .yk-card-text { font-size: 0.95rem; }
+}
+@media (max-width: 640px) { .yk-scroll { left: 24px; transform: none; bottom: 16px; } }
