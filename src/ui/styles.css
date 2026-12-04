@@ -627,3 +627,22 @@ html { scroll-behavior: smooth; }
   .yk-card-text { font-size: 0.95rem; }
 }
 @media (max-width: 640px) { .yk-scroll { left: 24px; transform: none; bottom: 16px; } }
+
+/* ===== タイトルの遊び方 ===== */
+.yk-howto { padding-bottom: 8px; }
+.yk-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.yk-step { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; row-gap: 4px; align-items: center; padding: 14px 16px 14px 14px; border-radius: 16px; background: linear-gradient(160deg, #2c1a1f, #1a1013); border: 1px solid var(--line); }
+.yk-step-no { position: absolute; right: 12px; top: 6px; font-family: var(--serif); font-size: 2.2rem; font-weight: 900; color: rgba(242, 213, 143, 0.18); line-height: 1; }
+.yk-step-icon { grid-row: 1; font-size: 1.6rem; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: rgba(255, 216, 74, 0.1); border: 1px solid rgba(255, 216, 74, 0.3); }
+.yk-step b { grid-row: 1; font-size: 1.1rem; color: var(--gold-hi); }
+.yk-step p { grid-column: 1 / -1; margin: 4px 0 0; font-size: 0.9rem; line-height: 1.7; color: var(--ink); }
+.yk-tips { margin-top: 16px; padding: 14px 18px; border-radius: 16px; background: rgba(255, 216, 74, 0.06); border: 1px dashed rgba(255, 216, 74, 0.35); }
+.yk-tips h3 { margin: 0 0 6px; font-size: 1.05rem; color: var(--gold-hi); }
+.yk-tips ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; line-height: 1.6; }
+.yk-tips-solo { margin: 10px 0 0; font-size: 0.8rem; color: var(--dim); }
+.yk-howto + .yk-guide { padding-top: 40px; }
+@media (min-width: 1000px) {
+  .yk-steps { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .yk-step p { font-size: 0.95rem; }
+  .yk-tips ul { font-size: 1rem; }
+}

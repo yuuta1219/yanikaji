@@ -4,6 +4,7 @@ import { LINES, type Scene as LineScene } from '../voice/lines';
 import { Baccarat } from './Baccarat';
 import { Ippuku } from './Ippuku';
 import { CharGuide } from './ippuku/CharGuide';
+import { HowTo } from './ippuku/HowTo';
 import { fmt, type GameProps } from './common';
 import { Poker } from './Poker';
 import { Room } from './Room';
@@ -185,9 +186,10 @@ export function App() {
           <button className="yk-extra" onClick={() => (save ? enter(false) : enter(true))}>おまけ：ヤニかわカジノ →</button>
           <p className="note">音が出ます · 本物のお金は使いません</p>
         </div>
-        <a className="yk-scroll" href="#chars">▼ 出走やにかわ紹介</a>
+        <a className="yk-scroll" href="#howto">▼ 遊び方・キャラ紹介</a>
         <footer className="credit">VOICEVOX:あんこもん</footer>
       </div>
+      <HowTo />
       <CharGuide />
       </>
     );
