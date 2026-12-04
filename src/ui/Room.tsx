@@ -72,7 +72,7 @@ function Entry({ initialCode, onJoined, onExit }: { initialCode: string; onJoine
       <div className="room-entry-box">
         <img src="./img/ippuku/owner.webp" alt="" className="room-entry-owner" />
         <p className="kicker">YANIKASU GRAND PRIX · ONLINE</p>
-        <h1>最強ヤニカス決定戦！</h1>
+        <h1>最強ヤニカス王者決定戦！</h1>
         <p className="lead">喫煙所に入った5人のやにかわ。<br />最後まで喫煙所に残って吸ってるのは、だれだ。</p>
         <label className="field">
           <span>あなたの名前</span>
@@ -229,7 +229,7 @@ function Play({ session, onLeave }: { session: Session; onLeave: () => void }) {
   async function share() {
     const url = `${location.origin}${location.pathname}?room=${session.code}`;
     try {
-      if (navigator.share) await navigator.share({ title: '最強ヤニカス決定戦！', text: `ルーム ${session.code} で最強ヤニカス決定戦しよう`, url });
+      if (navigator.share) await navigator.share({ title: '最強ヤニカス王者決定戦！', text: `ルーム ${session.code} で最強ヤニカス王者決定戦しよう`, url });
       else {
         await navigator.clipboard.writeText(url);
         setToast({ id: -1, text: 'URL をコピーした', kind: 'info' });

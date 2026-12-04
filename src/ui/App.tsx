@@ -168,7 +168,7 @@ export function App() {
           <h1 className="yk-title">
             <span className="yk-sub">最強</span>
             ヤニカス
-            <span className="yk-sub">決定戦！</span>
+            <span className="yk-sub">王者決定戦！</span>
           </h1>
           <p className="lead">喫煙所に5人のやにかわ。<br />最後まで吸ってるのは、だれだ。</p>
           <div className="yk-racers" aria-hidden>
@@ -227,7 +227,7 @@ export function App() {
               ))}
             </div>
             <div className="floor-extra">
-              <button className="btn gold big" onClick={() => { sfx.chip(); setScreen('title'); }}>🚬 最強ヤニカス決定戦にもどる</button>
+              <button className="btn gold big" onClick={() => { sfx.chip(); setScreen('title'); }}>🚬 最強ヤニカス王者決定戦にもどる</button>
             </div>
             <p className="floor-hint">遊びたい台をクリック · 借りた回数 {save.loans} · 最高 {fmt(save.best)} 枚</p>
           </div>
