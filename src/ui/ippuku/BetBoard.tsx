@@ -1,4 +1,4 @@
-import { CHARS, HAPPEN_LIST, placeEffect, type Place, type Situation } from '../../game/ippuku';
+import { CHARS, placeEffect, type Place, type Situation } from '../../game/ippuku';
 import { fmt } from '../common';
 
 /** 賭ける画面: 場面と、5人の状況とオッズ。カードをタップすると、選んだチップを置く */
@@ -30,22 +30,6 @@ export function BetBoard({
         <b>{place.name}</b>
         <small>{place.hint}</small>
         <p className="place-rule">場面の効き方は子の性格しだい。状況は1人ずつちがう。いちばん最後まで喫煙所に残って吸っていた子が勝ち。基本はみんな2本。たまにヤニクラで倒れる子や、話が盛りあがって3本目にいく子がいる。2回に1回は社長が乱入。ほかにもライター切れ・火種ポロリ・上司の見回り・ガチャ沼など、見えないハプニングが起きる。</p>
-        <details className="hap-list">
-          <summary>ハプニング一覧（見えないところで起きる）</summary>
-          <ul>
-            {HAPPEN_LIST.map((h) => (
-              <li key={h.kind}>
-                <span className="hap-icon">{h.icon}</span>
-                <span className="hap-body">
-                  <b>{h.name}</b>
-                  <small className="hap-rate">{h.rate}</small>
-                  <span className="hap-what">{h.what}</span>
-                  <span className={`hap-effect${h.effect.includes('不利') ? ' bad' : ''}`}>{h.effect}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
       </div>
       <img src="./img/ippuku/shacho.webp" alt="" hidden />
       <div className="runners">
